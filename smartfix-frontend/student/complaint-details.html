@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Complaint Details - SmartFix</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="../css/style.css" rel="stylesheet">
+</head>
+<body>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/common.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/student.js"></script>
+  <script>
+    if (!SmartFixAuth.requireRole("STUDENT")) throw new Error("Unauthorized");
+
+    SmartFixCommon.renderShell("Student", [
+      { label: "Dashboard", path: "dashboard.html", icon: "bi-speedometer2" },
+      { label: "My Complaints", path: "complaints.html", icon: "bi-card-checklist" },
+      { label: "All Complaints", path: "all-complaints.html", icon: "bi-collection" },
+      { label: "Submit Complaint", path: "create-complaint.html", icon: "bi-plus-circle" },
+      { label: "Profile", path: "profile.html", icon: "bi-person" }
+    ], "complaints.html");
+
+    const complaintId = new URLSearchParams(window.location.search).get("id");
+    document.getElementById("pageContent").innerHTML = `
+      <a class="text-decoration-none small" href="complaints.html">
+        <i class="bi bi-arrow-left me-1"></i> Back to complaints
+      </a>
+      <div id="detailsAlert" class="mt-3"></div>
+      <div id="complaintDetails" class="mt-3"></div>
+    `;
+
+    if (!complaintId) {
+      SmartFixCommon.showAlert("detailsAlert", "Complaint ID is missing.");
+    } else {
+      SmartFixCommon.setLoading("complaintDetails");
+      Promise.all([
+        StudentPage.loadComplaint(complaintId),
+        StudentPage.loadHistory(complaintId).catch(error => {
+          if (error.status === 403) throw error;
+          return [];
+        })
+      ]).then(async ([complaint, history]) => {
+        let feedback = null;
+        if (["RESOLVED", "REOPENED", "CLOSED"].includes(complaint.status)) {
+          try {
+            feedback = await StudentPage.loadFeedback(complaintId);
+          } catch (error) {
+            if (error.status !== 404) throw error;
+          }
+        }
+
+        const feedbackForCurrentResolution =
+          feedback &&
+          complaint.resolvedAt &&
+          feedback.createdAt &&
+          new Date(feedback.createdAt).getTime() >= new Date(complaint.resolvedAt).getTime();
+
+        const feedbackForm = complaint.status === "RESOLVED" && !feedbackForCurrentResolution
+          ? `
+            <div class="card mt-4">
+              <div class="card-body">
+                <h2 class="h6">Submit feedback</h2>
+                <form id="feedbackForm" novalidate>
+                  <div class="row g-3">
+                    <div class="col-md-3">
+                      <label class="form-label" for="rating">Rating</label>
+                      <select class="form-select" id="rating" required>
+                        <option value="">Select</option>
+                        <option value="1">1 - Poor</option>
+                        <option value="2">2</option>
+                        <option value="3">3</option>
+                        <option value="4">4</option>
+                        <option value="5">5 - Excellent</option>
+                      </select>
+                    </div>
+                    <div class="col-md-9">
+                      <label class="form-label" for="satisfied">Are you satisfied?</label>
+                      <select class="form-select" id="satisfied" required>
+                        <option value="">Choose</option>
+                        <option value="true">Yes, satisfied</option>
+                        <option value="false">No, not satisfied</option>
+                      </select>
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label" for="feedbackComment">Comment</label>
+                      <textarea class="form-control" id="feedbackComment" maxlength="500" rows="3"></textarea>
+                    </div>
+                    <div class="col-12">
+                      <button class="btn btn-primary" type="submit">Submit feedback</button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+          `
+          : "";
+
+        const feedbackDisplay = feedbackForm
+          ? feedbackForm
+          : feedback
+            ? `
+              <div class="card mt-4">
+                <div class="card-body">
+                  <h2 class="h6">Your feedback</h2>
+                  <p class="mb-1"><strong>Rating:</strong> ${feedback.rating}/5</p>
+                  <p class="mb-1"><strong>Satisfied:</strong> ${feedback.satisfied ? "Yes" : "No"}</p>
+                  <p class="mb-0">${SmartFixCommon.escapeHtml(feedback.comment || "No comment")}</p>
+                </div>
+              </div>
+            `
+            : "";
+
+        document.getElementById("complaintDetails").innerHTML = `
+          <div class="card">
+            <div class="card-body p-4">
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <h1 class="h4 mb-1">${SmartFixCommon.escapeHtml(complaint.title)}</h1>
+                  <div class="text-muted">Complaint #${complaint.id}</div>
+                </div>
+                ${SmartFixCommon.statusBadge(complaint.status)}
+              </div>
+              <hr>
+              <div class="row g-3">
+                <div class="col-md-8">
+                  <h2 class="h6">Description</h2>
+                  <p>${SmartFixCommon.escapeHtml(complaint.description)}</p>
+                </div>
+                <div class="col-md-4">
+                  <p class="mb-2"><strong>Department:</strong> ${SmartFixCommon.escapeHtml(complaint.department?.name || "-")}</p>
+                  <p class="mb-2"><strong>Location:</strong> ${SmartFixCommon.escapeHtml(complaint.location)}</p>
+                  <p class="mb-2"><strong>Priority:</strong> ${SmartFixCommon.escapeHtml(complaint.priority)}</p>
+                  <p class="mb-0"><strong>Created:</strong> ${SmartFixCommon.formatDate(complaint.createdAt)}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mt-4">
+            <div class="card-body">
+              <h2 class="h6">Status history</h2>
+              ${history.length ? `
+                <div class="table-responsive">
+                  <table class="table align-middle mb-0">
+                    <thead><tr><th>From</th><th>To</th><th>Changed by</th><th>Remarks</th><th>Time</th></tr></thead>
+                    <tbody>
+                      ${history.map(item => `
+                        <tr>
+                          <td>${SmartFixCommon.escapeHtml(item.oldStatus)}</td>
+                          <td>${SmartFixCommon.escapeHtml(item.newStatus)}</td>
+                          <td>${SmartFixCommon.escapeHtml(item.changedBy?.name || "-")}</td>
+                          <td>${SmartFixCommon.escapeHtml(item.remarks || "-")}</td>
+                          <td>${SmartFixCommon.formatDate(item.changedAt)}</td>
+                        </tr>
+                      `).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              ` : '<p class="text-muted mb-0">No status history has been recorded.</p>'}
+            </div>
+          </div>
+          ${feedbackDisplay}
+        `;
+
+        const feedbackFormElement = document.getElementById("feedbackForm");
+        if (feedbackFormElement) {
+          feedbackFormElement.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (!feedbackFormElement.checkValidity()) {
+              feedbackFormElement.classList.add("was-validated");
+              return;
+            }
+
+            try {
+              await StudentPage.submitFeedback(complaintId, {
+                rating: Number(document.getElementById("rating").value),
+                comment: document.getElementById("feedbackComment").value.trim(),
+                satisfied: document.getElementById("satisfied").value === "true"
+              });
+              window.location.reload();
+            } catch (error) {
+              SmartFixCommon.showAlert("detailsAlert", error.message);
+            }
+          });
+        }
+      }).catch(error => {
+        SmartFixCommon.showAlert("detailsAlert", error.message);
+        document.getElementById("complaintDetails").innerHTML = "";
+      });
+    }
+  </script>
+</body>
+</html>

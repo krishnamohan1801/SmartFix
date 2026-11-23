@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profile - SmartFix</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="../css/style.css" rel="stylesheet">
+</head>
+<body>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/config.js"></script><script src="../js/api.js"></script>
+  <script src="../js/common.js"></script><script src="../js/auth.js"></script>
+  <script src="../js/staff.js"></script>
+  <script>
+    if (!SmartFixAuth.requireRole("STAFF")) throw new Error("Unauthorized");
+    SmartFixCommon.renderShell("Staff", [
+      { label:"Dashboard", path:"dashboard.html", icon:"bi-speedometer2" },
+      { label:"Assigned Complaints", path:"assigned-complaints.html", icon:"bi-card-checklist" },
+      { label:"Profile", path:"profile.html", icon:"bi-person" }
+    ], "profile.html");
+    const user = SmartFixAuth.getUser();
+    document.getElementById("pageContent").innerHTML = `
+      <h1 class="h3 mb-4">Profile</h1><div id="profileAlert"></div>
+      <div class="card"><div class="card-body p-4">
+        <div class="row g-3">
+          <div class="col-md-6"><label class="form-label">Name</label><input class="form-control" value="${SmartFixCommon.escapeHtml(user.name)}" readonly></div>
+          <div class="col-md-6"><label class="form-label">Email</label><input class="form-control" id="profileEmail" type="email" value="${SmartFixCommon.escapeHtml(user.email)}" required></div>
+          <div class="col-md-6"><label class="form-label">Role</label><input class="form-control" value="${SmartFixCommon.escapeHtml(user.role)}" readonly></div>
+        </div><button class="btn btn-primary mt-3" id="saveEmail">Update email</button>
+      </div></div>
+      <div class="card mt-4"><div class="card-body p-4">
+        <h2 class="h6">Change password</h2>
+        <div class="mb-3"><label class="form-label" for="currentPassword">Current password</label><input class="form-control" id="currentPassword" type="password" required></div>
+        <div class="mb-3"><label class="form-label" for="newPassword">New password</label><input class="form-control" id="newPassword" type="password" minlength="8" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).{8,}" required><div id="passwordRequirements"></div></div>
+        <div class="mb-3"><label class="form-label" for="confirmPassword">Confirm password</label><input class="form-control" id="confirmPassword" type="password" required></div>
+        <button class="btn btn-outline-primary" id="savePassword">Change password</button>
+      </div></div>`;
+    SmartFixCommon.setupPasswordToggle("currentPassword");
+    SmartFixCommon.setupPasswordToggle("newPassword");
+    SmartFixCommon.setupPasswordToggle("confirmPassword");
+    SmartFixCommon.setupPasswordRequirements("newPassword", "passwordRequirements", "confirmPassword");
+    document.getElementById("saveEmail").addEventListener("click", async () => {
+      try {
+        const profile = await SmartFixAuth.updateProfileEmail(document.getElementById("profileEmail").value.trim());
+        const session = SmartFixAuth.getUser(); session.email = profile.email;
+        localStorage.setItem(SMARTFIX_CONFIG.userKey, JSON.stringify(session));
+        SmartFixCommon.showAlert("profileAlert", "Email updated successfully.", "success");
+      } catch (error) { SmartFixCommon.showAlert("profileAlert", error.message); }
+    });
+    document.getElementById("savePassword").addEventListener("click", async () => {
+      try {
+        await SmartFixAuth.changePassword(document.getElementById("currentPassword").value, document.getElementById("newPassword").value, document.getElementById("confirmPassword").value);
+        SmartFixCommon.showAlert("profileAlert", "Password changed. Signing out...", "success");
+        setTimeout(() => SmartFixAuth.logout(), 800);
+      } catch (error) { SmartFixCommon.showAlert("profileAlert", error.message); }
+    });
+  </script>
+</body>
+</html>

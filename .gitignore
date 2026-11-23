@@ -1,0 +1,26 @@
+﻿# Eclipse and IDE files
+.metadata/
+.vscode/
+**/.settings/
+**/.classpath
+**/.project
+
+# Java / Maven generated files
+**/target/
+**/bin/
+*.class
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+**/application-local.properties
+**/application-secret.properties
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# OS files
+Thumbs.db
+.DS_Store

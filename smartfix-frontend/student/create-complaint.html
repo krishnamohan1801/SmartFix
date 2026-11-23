@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Submit Complaint - SmartFix</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="../css/style.css" rel="stylesheet">
+</head>
+<body>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/common.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/student.js"></script>
+  <script>
+    if (!SmartFixAuth.requireRole("STUDENT")) throw new Error("Unauthorized");
+
+    SmartFixCommon.renderShell("Student", [
+      { label: "Dashboard", path: "dashboard.html", icon: "bi-speedometer2" },
+      { label: "My Complaints", path: "complaints.html", icon: "bi-card-checklist" },
+      { label: "All Complaints", path: "all-complaints.html", icon: "bi-collection" },
+      { label: "Submit Complaint", path: "create-complaint.html", icon: "bi-plus-circle" },
+      { label: "Profile", path: "profile.html", icon: "bi-person" }
+    ], "create-complaint.html");
+
+    document.getElementById("pageContent").innerHTML = `
+      <div class="mb-4">
+        <h1 class="h3 mb-1">Submit a complaint</h1>
+        <p class="text-muted mb-0">Provide clear details so maintenance staff can resolve it quickly.</p>
+      </div>
+      <div id="createAlert"></div>
+      <div class="card">
+        <div class="card-body p-4">
+          <form id="createComplaintForm" novalidate>
+            <div class="row g-3">
+              <div class="col-md-8">
+                <label class="form-label" for="title">Title</label>
+                <input class="form-control" id="title" maxlength="150" required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="departmentId">Department</label>
+                <select class="form-select" id="departmentId" required>
+                  <option value="">Loading departments...</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="location">Location</label>
+                <input class="form-control" id="location" required>
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="description">Description</label>
+                <textarea class="form-control" id="description" rows="5" required></textarea>
+              </div>
+              <div class="col-12">
+                <button class="btn btn-primary" id="submitComplaint" type="submit">Submit complaint</button>
+                <a class="btn btn-outline-secondary" href="complaints.html">Cancel</a>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div id="similarComplaints" class="mt-3"></div>
+    `;
+
+    StudentPage.loadDepartments()
+      .then(departments => {
+        const select = document.getElementById("departmentId");
+        const activeDepartments = departments.filter(department => department.active !== false);
+        select.innerHTML = '<option value="">Select a department</option>' +
+          activeDepartments.map(department =>
+            `<option value="${department.id}">${SmartFixCommon.escapeHtml(department.name)}</option>`
+          ).join("");
+      })
+      .catch(error => {
+        SmartFixCommon.showAlert("createAlert", error.message);
+        document.getElementById("departmentId").innerHTML =
+          '<option value="">Unable to load departments</option>';
+      });
+
+    document.getElementById("createComplaintForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.checkValidity()) {
+        form.classList.add("was-validated");
+        return;
+      }
+
+      const button = document.getElementById("submitComplaint");
+      button.disabled = true;
+
+      try {
+        await StudentPage.createComplaint({
+          title: document.getElementById("title").value.trim(),
+          description: document.getElementById("description").value.trim(),
+          location: document.getElementById("location").value.trim(),
+          departmentId: Number(document.getElementById("departmentId").value)
+        });
+        window.location.href = "complaints.html";
+      } catch (error) {
+        SmartFixCommon.showAlert("createAlert", error.message);
+        button.disabled = false;
+      }
+    });
+
+    let similarCheckTimer;
+    const checkSimilarComplaints = () => {
+      clearTimeout(similarCheckTimer);
+      similarCheckTimer = setTimeout(async () => {
+        const departmentId = Number(document.getElementById("departmentId").value);
+        const location = document.getElementById("location").value.trim();
+        const title = document.getElementById("title").value.trim();
+        const description = document.getElementById("description").value.trim();
+        if (!departmentId || location.length < 2 || title.length < 3) {
+          document.getElementById("similarComplaints").innerHTML = "";
+          return;
+        }
+
+        try {
+          const matches = await StudentPage.findSimilarComplaints({
+            departmentId,
+            location,
+            title,
+            description
+          });
+          const container = document.getElementById("similarComplaints");
+          if (!matches.length) {
+            container.innerHTML = "";
+            return;
+          }
+          container.innerHTML = `
+            <div class="alert alert-warning">
+              <h2 class="h6 mb-2">Similar complaints already exist</h2>
+              <p class="mb-2">Please check whether your issue has already been reported before submitting a new complaint.</p>
+              <div class="list-group">
+                ${matches.slice(0, 5).map(match => {
+                  const resolved = ["RESOLVED", "CLOSED"].includes(match.status);
+                  return `
+                    <div class="list-group-item">
+                      <div class="d-flex justify-content-between align-items-start">
+                        <strong>${SmartFixCommon.escapeHtml(match.title)}</strong>
+                        ${resolved
+                          ? '<span class="badge text-bg-success">Resolved/Closed</span>'
+                          : '<span class="badge text-bg-warning text-dark">Active</span>'}
+                      </div>
+                      <div class="small text-muted mt-1">
+                        ${SmartFixCommon.escapeHtml(match.departmentName || "-")} |
+                        ${SmartFixCommon.escapeHtml(match.location)} |
+                        ${SmartFixCommon.escapeHtml(match.status)} |
+                        ${SmartFixCommon.formatDate(match.createdAt)}
+                      </div>
+                    </div>`;
+                }).join("")}
+              </div>
+            </div>`;
+        } catch (error) {
+          document.getElementById("similarComplaints").innerHTML = "";
+        }
+      }, 450);
+    };
+
+    ["departmentId", "location", "title", "description"].forEach(id =>
+      document.getElementById(id).addEventListener("input", checkSimilarComplaints));
+    document.getElementById("departmentId").addEventListener("change", checkSimilarComplaints);
+  </script>
+</body>
+</html>

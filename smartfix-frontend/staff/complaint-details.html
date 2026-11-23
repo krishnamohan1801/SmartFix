@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Assigned Complaint Details - SmartFix</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="../css/style.css" rel="stylesheet">
+</head>
+<body>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/api.js"></script>
+  <script src="../js/common.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/staff.js"></script>
+  <script>
+    if (!SmartFixAuth.requireRole("STAFF")) throw new Error("Unauthorized");
+
+    SmartFixCommon.renderShell("Staff", [
+      { label: "Dashboard", path: "dashboard.html", icon: "bi-speedometer2" },
+      { label: "Assigned Complaints", path: "assigned-complaints.html", icon: "bi-clipboard-check" }
+    ], "assigned-complaints.html");
+
+    const complaintId = new URLSearchParams(window.location.search).get("id");
+    document.getElementById("pageContent").innerHTML = `
+      <a class="text-decoration-none small" href="assigned-complaints.html">
+        <i class="bi bi-arrow-left me-1"></i> Back to assignments
+      </a>
+      <div id="staffDetailsAlert" class="mt-3"></div>
+      <div id="staffComplaintDetails" class="mt-3"></div>
+    `;
+
+    if (!complaintId) {
+      SmartFixCommon.showAlert("staffDetailsAlert", "Complaint ID is missing.");
+    } else {
+      SmartFixCommon.setLoading("staffComplaintDetails");
+
+      Promise.all([
+        StaffPage.loadComplaint(complaintId),
+        StaffPage.loadHistory(complaintId)
+      ]).then(([complaint, history]) => {
+        const statusOptions = complaint.status === "ASSIGNED"
+          ? '<option value="IN_PROGRESS">IN_PROGRESS</option>'
+          : complaint.status === "REOPENED"
+            ? '<option value="IN_PROGRESS">IN_PROGRESS</option>'
+            : complaint.status === "IN_PROGRESS"
+              ? '<option value="RESOLVED">RESOLVED</option>'
+              : "";
+
+        document.getElementById("staffComplaintDetails").innerHTML = `
+          <div class="card">
+            <div class="card-body p-4">
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <h1 class="h4 mb-1">${SmartFixCommon.escapeHtml(complaint.title)}</h1>
+                  <div class="text-muted">Complaint #${complaint.id}</div>
+                </div>
+                ${SmartFixCommon.statusBadge(complaint.status)}
+              </div>
+              <hr>
+              <div class="row g-3">
+                <div class="col-md-8">
+                  <h2 class="h6">Description</h2>
+                  <p>${SmartFixCommon.escapeHtml(complaint.description)}</p>
+                </div>
+                <div class="col-md-4">
+                  <p class="mb-2"><strong>Department:</strong> ${SmartFixCommon.escapeHtml(complaint.department?.name || "-")}</p>
+                  <p class="mb-2"><strong>Location:</strong> ${SmartFixCommon.escapeHtml(complaint.location)}</p>
+                  <p class="mb-0"><strong>Priority:</strong> ${SmartFixCommon.escapeHtml(complaint.priority)}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          ${statusOptions ? `
+            <div class="card mt-4">
+              <div class="card-body">
+                <h2 class="h6">Update status</h2>
+                <form id="statusForm" novalidate>
+                  <div class="row g-3">
+                    <div class="col-md-4">
+                      <label class="form-label" for="newStatus">Next status</label>
+                      <select class="form-select" id="newStatus" required>
+                        ${statusOptions}
+                      </select>
+                    </div>
+                    <div class="col-md-8">
+                      <label class="form-label" for="remarks">Remarks</label>
+                      <input class="form-control" id="remarks" maxlength="500">
+                    </div>
+                    <div class="col-12">
+                      <button class="btn btn-primary" type="submit">Update status</button>
+                    </div>
+                  </div>
+                </form>
+              </div>
+            </div>
+          ` : ""}
+
+          <div class="card mt-4">
+            <div class="card-body">
+              <h2 class="h6">Status history</h2>
+              ${history.length ? `
+                <div class="table-responsive">
+                  <table class="table align-middle mb-0">
+                    <thead><tr><th>From</th><th>To</th><th>Changed by</th><th>Remarks</th><th>Time</th></tr></thead>
+                    <tbody>
+                      ${history.map(item => `
+                        <tr>
+                          <td>${SmartFixCommon.escapeHtml(item.oldStatus)}</td>
+                          <td>${SmartFixCommon.escapeHtml(item.newStatus)}</td>
+                          <td>${SmartFixCommon.escapeHtml(item.changedBy?.name || "-")}</td>
+                          <td>${SmartFixCommon.escapeHtml(item.remarks || "-")}</td>
+                          <td>${SmartFixCommon.formatDate(item.changedAt)}</td>
+                        </tr>
+                      `).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              ` : '<p class="text-muted mb-0">No status history has been recorded.</p>'}
+            </div>
+          </div>
+        `;
+
+        const statusForm = document.getElementById("statusForm");
+        if (statusForm) {
+          statusForm.addEventListener("submit", async event => {
+            event.preventDefault();
+            const status = document.getElementById("newStatus").value;
+            if (!SmartFixCommon.confirmAction(`Change complaint status to ${status}?`)) return;
+
+            try {
+              await StaffPage.updateStatus(
+                complaintId,
+                status,
+                document.getElementById("remarks").value.trim()
+              );
+              window.location.reload();
+            } catch (error) {
+              SmartFixCommon.showAlert("staffDetailsAlert", error.message);
+            }
+          });
+        }
+      }).catch(error => {
+        SmartFixCommon.showAlert("staffDetailsAlert", error.message);
+        document.getElementById("staffComplaintDetails").innerHTML = "";
+      });
+    }
+  </script>
+</body>
+</html>
