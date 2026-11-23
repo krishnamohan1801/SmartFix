@@ -1,0 +1,13 @@
+$kind: http-request
+name: http://localhost:8080/api/complaints/my-complaints
+description: ""
+url: http://localhost:8080/api/complaints/my-complaints
+method: GET
+body:
+  type: json
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_0yg7}}"
+order: 2000

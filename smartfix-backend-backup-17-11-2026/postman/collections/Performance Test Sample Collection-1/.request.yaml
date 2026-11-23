@@ -1,0 +1,12 @@
+$kind: http-request
+name: ""
+url: http://localhost:8080/api/assignments/assigned-to-me
+method: GET
+body:
+  type: json
+  content: ""
+auth:
+  type: bearer
+  credentials:
+    token: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0c3R1ZGVudEBjb2xsZWdlLmNvbSIsInJvbGUiOiJTVFVERU5UIiwiaWF0IjoxNzk0MzI3MTgyLCJleHAiOjE3OTQ0MTM1ODJ9.JKScyVZ76DtP30ME9P1xqL9SZul41FvwMTrV3O6HqC0
+order: 1000

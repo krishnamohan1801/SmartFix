@@ -3,10 +3,144 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SmartFix</title>
-  <meta http-equiv="refresh" content="0; url=login.html">
+  <meta name="description" content="SmartFix makes college maintenance reporting, assignment and resolution transparent.">
+  <title>SmartFix | Campus maintenance, simplified</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="css/style.css" rel="stylesheet">
 </head>
-<body>
-  <p>Opening SmartFix...</p>
+<body class="landing-page">
+  <nav class="navbar navbar-expand-lg landing-nav" aria-label="Primary navigation">
+    <div class="container">
+      <a class="navbar-brand landing-brand" href="index.html">
+        <span class="brand-mark me-2"><i class="bi bi-tools" aria-hidden="true"></i></span>
+        <span><strong>SmartFix</strong><small>Campus maintenance</small></span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation"
+        aria-controls="mainNavigation" aria-expanded="false" aria-label="Toggle navigation">
+        <i class="bi bi-list"></i>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNavigation">
+        <ul class="navbar-nav mx-auto gap-lg-3">
+          <li class="nav-item"><a class="nav-link" href="#home">Home</a></li>
+          <li class="nav-item"><a class="nav-link" href="#features">Features</a></li>
+          <li class="nav-item"><a class="nav-link" href="#how-it-works">How it works</a></li>
+          <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+          <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+        </ul>
+        <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
+          <a class="btn btn-link landing-signin" href="login.html">Sign in</a>
+          <a class="btn btn-primary" href="register.html">Get started</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <section class="landing-hero" id="home">
+      <div class="container">
+        <div class="row align-items-center g-5">
+          <div class="col-lg-6">
+            <p class="eyebrow"><span></span> A clearer way to care for campus</p>
+            <h1>Campus maintenance.<br><em>Simplified.</em></h1>
+            <p class="hero-copy">Report maintenance issues, track their progress and help create a better-maintained campus — all through one transparent platform.</p>
+            <div class="d-flex flex-wrap gap-3">
+              <a class="btn btn-primary btn-lg" href="login.html">Report an issue <i class="bi bi-arrow-up-right ms-2"></i></a>
+              <a class="btn btn-outline-primary btn-lg" href="#features">Explore SmartFix</a>
+            </div>
+            <p class="hero-note"><i class="bi bi-check2-circle me-2"></i>Built for students, staff and administrators</p>
+          </div>
+          <div class="col-lg-6">
+            <div class="product-preview" aria-label="Illustrative SmartFix dashboard preview">
+              <div class="preview-browser-bar"><span></span><span></span><span></span><small>app.smartfix / student</small></div>
+              <div class="preview-app">
+                <aside class="preview-sidebar">
+                  <div class="preview-sidebar-brand"><i class="bi bi-tools"></i><strong>SmartFix</strong></div>
+                  <div class="preview-role">STUDENT WORKSPACE</div>
+                  <div class="preview-nav-item active"><i class="bi bi-grid"></i> Dashboard</div>
+                  <div class="preview-nav-item"><i class="bi bi-inbox"></i> My complaints</div>
+                  <div class="preview-nav-item"><i class="bi bi-plus-square"></i> New complaint</div>
+                  <div class="preview-nav-item"><i class="bi bi-person"></i> Profile</div>
+                  <div class="preview-sidebar-foot"><i class="bi bi-question-circle"></i> Help centre</div>
+                </aside>
+                <div class="preview-main">
+                  <div class="preview-topbar"><span class="preview-logo">Student dashboard</span><span class="preview-avatar">AM</span></div>
+                  <div class="preview-body">
+                    <div class="preview-kicker">OVERVIEW</div>
+                    <div class="d-flex justify-content-between align-items-end mb-4"><div><h2>Good morning, Aditi</h2><p>Keep track of your campus requests.</p></div><i class="bi bi-grid preview-grid-icon"></i></div>
+                    <div class="row g-2 mb-3">
+                      <div class="col-4"><div class="preview-stat"><small>Submitted</small><strong>Current</strong></div></div>
+                      <div class="col-4"><div class="preview-stat"><small>In progress</small><strong>Active</strong></div></div>
+                      <div class="col-4"><div class="preview-stat preview-stat-green"><small>Resolved</small><strong>Complete</strong></div></div>
+                    </div>
+                    <div class="preview-request"><div><span class="preview-label">RECENT REQUEST</span><strong>Library ceiling light</strong><small><i class="bi bi-geo-alt me-1"></i>Central library · Electrical</small></div><span class="preview-status">IN PROGRESS</span></div>
+                    <div class="preview-request"><div><span class="preview-label">RECENT REQUEST</span><strong>Water dispenser repair</strong><small><i class="bi bi-geo-alt me-1"></i>Block B · Plumbing</small></div><span class="preview-status preview-status-resolved">RESOLVED</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section section-surface" id="about">
+      <div class="container">
+        <div class="row g-5 align-items-start">
+          <div class="col-lg-4"><p class="eyebrow"><span></span> About SmartFix</p><h2>Maintenance that moves with your campus.</h2></div>
+          <div class="col-lg-7 offset-lg-1"><p class="section-lead">SmartFix is a centralized college maintenance and complaint management platform designed to make campus maintenance more organized, transparent and efficient.</p><p class="text-secondary">It connects students, staff and administrators through a structured complaint resolution process, helping maintenance issues get reported, assigned, tracked and resolved.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section" id="features">
+      <div class="container">
+        <div class="section-heading"><p class="eyebrow"><span></span> What SmartFix does</p><h2>One platform. Every maintenance request.</h2><p>Purposeful tools for the people who report, manage and resolve campus issues.</p></div>
+        <div class="row g-0 feature-grid">
+          <div class="col-md-6 col-lg-3"><article class="feature-item"><i class="bi bi-pencil-square"></i><h3>Easy complaint reporting</h3><p>Submit issues with descriptions, locations and departments in a few clear steps.</p></article></div>
+          <div class="col-md-6 col-lg-3"><article class="feature-item"><i class="bi bi-activity"></i><h3>Complaint tracking</h3><p>Monitor progress and view the status history of every request you submit.</p></article></div>
+          <div class="col-md-6 col-lg-3"><article class="feature-item"><i class="bi bi-diagram-3"></i><h3>Department-based assignment</h3><p>Administrators route complaints to the relevant maintenance staff.</p></article></div>
+          <div class="col-md-6 col-lg-3"><article class="feature-item"><i class="bi bi-megaphone"></i><h3>Public complaint board</h3><p>Students can see campus issues without exposing other users' identities.</p></article></div>
+          <div class="col-md-6 col-lg-3"><article class="feature-item"><i class="bi bi-chat-square-heart"></i><h3>Feedback and reopening</h3><p>Review resolutions and reopen a complaint when the issue still needs attention.</p></article></div>
+          <div class="col-md-6 col-lg-3"><article class="feature-item"><i class="bi bi-shield-check"></i><h3>Role-based access</h3><p>Separate, focused experiences for students, staff and administrators.</p></article></div>
+          <div class="col-md-6 col-lg-3"><article class="feature-item"><i class="bi bi-person-gear"></i><h3>Staff management</h3><p>Administrators can manage staff accounts and their active status.</p></article></div>
+          <div class="col-md-6 col-lg-3"><article class="feature-item"><i class="bi bi-copy"></i><h3>Smart duplicate detection</h3><p>Potentially similar complaints are identified before you submit a new one.</p></article></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section section-surface" id="how-it-works">
+      <div class="container">
+        <div class="section-heading"><p class="eyebrow"><span></span> How it works</p><h2>From report to resolution.</h2></div>
+        <div class="process-line">
+          <article><span>01</span><h3>Report</h3><p>A student submits a maintenance complaint.</p></article>
+          <article><span>02</span><h3>Assign</h3><p>An administrator assigns it to the appropriate staff.</p></article>
+          <article><span>03</span><h3>Resolve</h3><p>Staff work on the issue and update its status.</p></article>
+          <article><span>04</span><h3>Feedback</h3><p>The student reviews the resolution and responds.</p></article>
+          <article><span>05</span><h3>Close</h3><p>The administrator closes the complaint when complete.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section roles-section">
+      <div class="container">
+        <div class="section-heading"><p class="eyebrow"><span></span> Designed for every role</p><h2>Everyone sees the work that matters.</h2></div>
+        <div class="row g-3">
+          <div class="col-md-4"><article class="role-card"><span class="role-number">01</span><h3>Student</h3><ul><li>Submit and track complaints</li><li>View public complaints</li><li>Give feedback and manage profile</li></ul></article></div>
+          <div class="col-md-4"><article class="role-card role-card-accent"><span class="role-number">02</span><h3>Staff</h3><ul><li>View assigned complaints</li><li>Update complaint status</li><li>Track assigned work and profile</li></ul></article></div>
+          <div class="col-md-4"><article class="role-card"><span class="role-number">03</span><h3>Administrator</h3><ul><li>Manage and assign complaints</li><li>Manage staff and admin accounts</li><li>Monitor statistics and lifecycle</li></ul></article></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-section why-section">
+      <div class="container"><div class="row align-items-center g-5"><div class="col-lg-5"><p class="eyebrow"><span></span> Why SmartFix</p><h2>Less chasing. More fixing.</h2></div><div class="col-lg-6 offset-lg-1"><p class="section-lead">Scattered messages and unclear ownership slow down campus maintenance.</p><p class="text-secondary">SmartFix creates a shared record of every issue, gives each request a clear path forward and makes progress visible to the people who need to know.</p></div></div></div>
+    </section>
+
+    <section class="landing-cta" id="contact"><div class="container"><div class="row align-items-center g-4"><div class="col-lg-8"><p class="eyebrow eyebrow-light"><span></span> Start with a better process</p><h2>Make the next campus issue easier to resolve.</h2></div><div class="col-lg-4 text-lg-end"><a class="btn btn-light btn-lg" href="register.html">Get started <i class="bi bi-arrow-up-right ms-2"></i></a></div></div></div></section>
+  </main>
+
+  <footer class="landing-footer"><div class="container"><div class="row g-5"><div class="col-md-5"><a class="landing-brand footer-brand" href="index.html"><span class="brand-mark me-2"><i class="bi bi-tools"></i></span><span><strong>SmartFix</strong><small>Campus maintenance</small></span></a><p class="mt-3">A transparent way to report, assign and resolve college maintenance issues.</p></div><div class="col-6 col-md-3"><h3 class="footer-heading">Explore</h3><div class="footer-links"><a href="#features">Features</a><a href="#how-it-works">How it works</a><a href="#about">About SmartFix</a><a href="#contact">Get started</a></div></div><div class="col-6 col-md-3"><h3 class="footer-heading">Account</h3><div class="footer-links"><a href="login.html">Sign in</a><a href="register.html">Create account</a><a href="forgot-password.html">Reset password</a></div></div></div><div class="footer-bottom"><span>SmartFix</span><span>Built for better-maintained campuses.</span></div></div></footer>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

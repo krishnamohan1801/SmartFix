@@ -172,7 +172,10 @@ const SmartFixCommon = {
         <aside class="sidebar" id="sidebar">
           <div class="brand">
             <span class="brand-mark me-2"><i class="bi bi-tools"></i></span>
-            <strong>SmartFix</strong>
+            <div>
+              <strong>SmartFix</strong>
+              <div class="small opacity-75">Campus Maintenance</div>
+            </div>
           </div>
           <nav class="nav flex-column mt-3">${navHtml}</nav>
         </aside>

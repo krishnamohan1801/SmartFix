@@ -1,0 +1,17 @@
+$kind: http-request
+name: ""
+url: http://localhost:8080/api/assignments
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: "{\r
+
+    \    \"complaintId\": 3,\r
+
+    \    \"staffId\": 2\r
+
+    }"
+order: 1000
