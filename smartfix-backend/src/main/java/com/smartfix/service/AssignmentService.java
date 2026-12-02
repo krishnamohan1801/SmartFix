@@ -110,23 +110,7 @@ public class AssignmentService
         List<Assignment> assignments = assignmentRepository.findAll();
 
         return assignments.stream()
-                .map(assignment -> new AssignmentResponse(
-
-                        assignment.getId(),
-
-                        assignment.getComplaint().getId(),
-                        assignment.getComplaint().getTitle(),
-                        assignment.getComplaint().getStatus(),
-                        assignment.getComplaint().getPriority(),
-
-                        assignment.getStaff().getId(),
-                        assignment.getStaff().getName(),
-
-                        assignment.getAssignedBy().getName(),
-
-                        assignment.getAssignedAt()
-
-                ))
+                .map(AssignmentResponse::from)
                 .toList();
     }
 

@@ -109,6 +109,9 @@
         AdminPage.getHistory(complaintId)
       ]).then(async ([complaint, history]) => {
         let feedback = null;
+        const filerName = complaint.createdBy?.role?.toUpperCase() === "STUDENT"
+          ? "XXXXXXXXX"
+          : complaint.createdBy?.name || "-";
         if (complaint.status === "RESOLVED" || complaint.status === "CLOSED") {
           try {
             feedback = await AdminPage.getFeedback(complaintId);
@@ -134,7 +137,7 @@
               <div class="row g-3">
                 <div class="col-md-7">
                   <p>${SmartFixCommon.escapeHtml(complaint.description)}</p>
-                  <p class="mb-0"><strong>Filer:</strong> ${SmartFixCommon.escapeHtml(complaint.createdBy?.name || "-")}</p>
+                  <p class="mb-0"><strong>Filed by:</strong> ${SmartFixCommon.escapeHtml(filerName)}</p>
                 </div>
                 <div class="col-md-5">
                   <p class="mb-2"><strong>Department:</strong> ${SmartFixCommon.escapeHtml(complaint.department?.name || "-")}</p>

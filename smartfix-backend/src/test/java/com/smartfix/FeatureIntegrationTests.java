@@ -2,6 +2,7 @@ package com.smartfix;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.hasItem;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
@@ -31,7 +32,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import com.smartfix.entity.Complaint;
 import com.smartfix.entity.Assignment;
+import com.smartfix.entity.ComplaintHistory;
 import com.smartfix.entity.Department;
+import com.smartfix.entity.Feedback;
 import com.smartfix.entity.PasswordResetToken;
 import com.smartfix.entity.User;
 import com.smartfix.repository.DepartmentRepository;
@@ -125,6 +128,198 @@ class FeatureIntegrationTests {
                 .andExpect(status().isBadRequest());
 
         assertEquals(0, complaintRepository.count());
+    }
+
+    @Test
+    void adminResponsesMaskStudentIdentityWithoutHidingStaffOrAdminIdentity() throws Exception {
+        student.setName("Private Student Name");
+        student.setEmail("private.student@smartfix.test");
+        student = userRepository.saveAndFlush(student);
+
+        Complaint complaint = new Complaint();
+        complaint.setTitle("Broken projector");
+        complaint.setDescription("The projector is not working");
+        complaint.setLocation("Room 204");
+        complaint.setPriority("MEDIUM");
+        complaint.setStatus("RESOLVED");
+        complaint.setCreatedBy(student);
+        complaint.setDepartment(department);
+        complaint.setCreatedAt(LocalDateTime.now());
+        complaint.setResolvedAt(LocalDateTime.now());
+        complaint = saveComplaint(complaint);
+
+        Assignment existingAssignment = new Assignment();
+        existingAssignment.setComplaint(complaint);
+        existingAssignment.setStaff(staff);
+        existingAssignment.setAssignedBy(admin);
+        existingAssignment.setAssignedAt(LocalDateTime.now());
+        assignmentRepository.saveAndFlush(existingAssignment);
+
+        ComplaintHistory history = new ComplaintHistory();
+        history.setComplaint(complaint);
+        history.setOldStatus("IN_PROGRESS");
+        history.setNewStatus("RESOLVED");
+        history.setChangedBy(student);
+        history.setRemarks("Repair completed");
+        history.setChangedAt(LocalDateTime.now());
+        complaintHistoryRepository.saveAndFlush(history);
+
+        Feedback feedback = new Feedback();
+        feedback.setComplaint(complaint);
+        feedback.setUser(student);
+        feedback.setRating(5);
+        feedback.setComment("Fixed");
+        feedback.setSatisfied(true);
+        feedback.setCreatedAt(LocalDateTime.now());
+        feedbackRepository.saveAndFlush(feedback);
+
+        String usersBody = mockMvc.perform(get("/api/admin/dashboard/users")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + student.getId() + ")].name",
+                        hasItem("XXXXXXXXX")))
+                .andExpect(jsonPath("$[?(@.id == " + student.getId() + ")].email",
+                        hasItem("XXXXXXXX")))
+                .andExpect(jsonPath("$[?(@.id == " + student.getId() + ")].role",
+                        hasItem("STUDENT")))
+                .andExpect(jsonPath("$[?(@.id == " + student.getId() + ")].active",
+                        hasItem(true)))
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(usersBody.contains("Private Student Name"));
+        assertFalse(usersBody.contains("private.student@smartfix.test"));
+        assertTrue(usersBody.contains("STAFF User"));
+        assertTrue(usersBody.contains("staff@smartfix.test"));
+        assertTrue(usersBody.contains("ADMIN User"));
+        assertTrue(usersBody.contains("admin@smartfix.test"));
+
+        String listBody = mockMvc.perform(get("/api/complaints")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + complaint.getId() + ")].createdBy.name",
+                        hasItem("XXXXXXXXX")))
+                .andExpect(jsonPath("$[?(@.id == " + complaint.getId() + ")].createdBy.email",
+                        hasItem("XXXXXXXX")))
+                .andExpect(jsonPath("$[?(@.id == " + complaint.getId() + ")].createdBy.id",
+                        hasItem(student.getId())))
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(listBody.contains("Private Student Name"));
+        assertFalse(listBody.contains("private.student@smartfix.test"));
+
+        String detailsBody = mockMvc.perform(get("/api/complaints/{id}", complaint.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Broken projector"))
+                .andExpect(jsonPath("$.createdBy.name").value("XXXXXXXXX"))
+                .andExpect(jsonPath("$.createdBy.email").value("XXXXXXXX"))
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(detailsBody.contains("Private Student Name"));
+        assertFalse(detailsBody.contains("private.student@smartfix.test"));
+
+        String historyBody = mockMvc.perform(get("/api/complaints/{id}/history", complaint.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].changedBy.name").value("XXXXXXXXX"))
+                .andExpect(jsonPath("$[0].changedBy.email").value("XXXXXXXX"))
+                .andExpect(jsonPath("$[0].complaint").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(historyBody.contains("Private Student Name"));
+        assertFalse(historyBody.contains("private.student@smartfix.test"));
+
+        String feedbackBody = mockMvc.perform(get("/api/complaints/{id}/feedback", complaint.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rating").value(5))
+                .andExpect(jsonPath("$.user").doesNotExist())
+                .andExpect(jsonPath("$.complaint").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(feedbackBody.contains("Private Student Name"));
+        assertFalse(feedbackBody.contains("private.student@smartfix.test"));
+
+        String assignmentsBody = mockMvc.perform(get("/api/admin/dashboard/assignments")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(assignmentsBody.contains("Private Student Name"));
+        assertFalse(assignmentsBody.contains("private.student@smartfix.test"));
+
+        Complaint unassigned = new Complaint();
+        unassigned.setTitle("Broken light");
+        unassigned.setDescription("The light is not working");
+        unassigned.setLocation("Room 105");
+        unassigned.setPriority("MEDIUM");
+        unassigned.setStatus("SUBMITTED");
+        unassigned.setCreatedBy(student);
+        unassigned.setDepartment(department);
+        unassigned.setCreatedAt(LocalDateTime.now());
+        unassigned = saveComplaint(unassigned);
+        mockMvc.perform(post("/api/assignments")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"complaintId":%d,"staffId":%d}
+                                """.formatted(unassigned.getId(), staff.getId())))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.complaintId").value(unassigned.getId()))
+                .andExpect(jsonPath("$.createdBy").doesNotExist())
+                .andExpect(jsonPath("$.complaint").doesNotExist());
+
+        mockMvc.perform(get("/api/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(studentToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Private Student Name"))
+                .andExpect(jsonPath("$.email").value("private.student@smartfix.test"));
+
+        mockMvc.perform(get("/api/complaints/{id}", complaint.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(staffToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.createdBy.name").value("Private Student Name"))
+                .andExpect(jsonPath("$.createdBy.email").value("private.student@smartfix.test"))
+                .andExpect(jsonPath("$.createdBy.active").doesNotExist());
+
+        mockMvc.perform(get("/api/assignments/assigned-to-me")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(staffToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].createdBy.name").value("Private Student Name"))
+                .andExpect(jsonPath("$[0].createdBy.email").value("private.student@smartfix.test"))
+                .andExpect(jsonPath("$[0].createdBy.active").doesNotExist());
+
+        mockMvc.perform(get("/api/complaints/{id}/history", complaint.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(staffToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].changedBy.name").value("Private Student Name"))
+                .andExpect(jsonPath("$[0].changedBy.email").value("private.student@smartfix.test"))
+                .andExpect(jsonPath("$[0].complaint").doesNotExist());
+
+        mockMvc.perform(get("/api/complaints/{id}/feedback", complaint.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(staffToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rating").value(5))
+                .andExpect(jsonPath("$.user").doesNotExist())
+                .andExpect(jsonPath("$.complaint").doesNotExist());
+
+        mockMvc.perform(patch("/api/admin/dashboard/users/{id}/status", student.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"active\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("XXXXXXXXX"))
+                .andExpect(jsonPath("$.email").value("XXXXXXXX"))
+                .andExpect(jsonPath("$.active").value(true));
+
+        mockMvc.perform(patch("/api/complaints/{id}/priority", complaint.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"priority\":\"HIGH\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.createdBy.name").value("XXXXXXXXX"))
+                .andExpect(jsonPath("$.createdBy.email").value("XXXXXXXX"));
+
+        mockMvc.perform(patch("/api/complaints/{id}/close", complaint.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CLOSED"))
+                .andExpect(jsonPath("$.createdBy.name").value("XXXXXXXXX"))
+                .andExpect(jsonPath("$.createdBy.email").value("XXXXXXXX"));
     }
 
     @Test
@@ -318,6 +513,122 @@ class FeatureIntegrationTests {
                         .header(HttpHeaders.AUTHORIZATION, bearer(adminToken)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.active").value(true));
+    }
+
+    @Test
+    void deactivatedAccountCannotLoginOrReuseJwtAndReactivationPreservesData() throws Exception {
+        String loginBody = """
+                {"email":"%s","password":"Secret1"}
+                """.formatted(student.getEmail());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(APPLICATION_JSON)
+                        .content(loginBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"email":"%s","password":"WrongSecret1"}
+                                """.formatted(student.getEmail())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Invalid email or password"));
+
+        Complaint complaint = new Complaint();
+        complaint.setTitle("Account status test");
+        complaint.setDescription("Preserve related records");
+        complaint.setLocation("Room 204");
+        complaint.setPriority("MEDIUM");
+        complaint.setStatus("RESOLVED");
+        complaint.setCreatedBy(student);
+        complaint.setDepartment(department);
+        complaint.setCreatedAt(LocalDateTime.now());
+        complaint.setResolvedAt(LocalDateTime.now());
+        complaint = saveComplaint(complaint);
+
+        Assignment assignment = new Assignment();
+        assignment.setComplaint(complaint);
+        assignment.setStaff(staff);
+        assignment.setAssignedBy(admin);
+        assignment.setAssignedAt(LocalDateTime.now());
+        assignmentRepository.saveAndFlush(assignment);
+
+        ComplaintHistory history = new ComplaintHistory();
+        history.setComplaint(complaint);
+        history.setOldStatus("IN_PROGRESS");
+        history.setNewStatus("RESOLVED");
+        history.setChangedBy(staff);
+        history.setRemarks("Repair completed");
+        history.setChangedAt(LocalDateTime.now());
+        complaintHistoryRepository.saveAndFlush(history);
+
+        Feedback feedback = new Feedback();
+        feedback.setComplaint(complaint);
+        feedback.setUser(student);
+        feedback.setRating(4);
+        feedback.setComment("Resolved");
+        feedback.setSatisfied(true);
+        feedback.setCreatedAt(LocalDateTime.now());
+        feedbackRepository.saveAndFlush(feedback);
+
+        String passwordHash = student.getPassword();
+        mockMvc.perform(patch("/api/admin/dashboard/users/{id}/status", student.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"active\":false}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(false));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"email":"%s","password":"WrongSecret1"}
+                                """.formatted(student.getEmail())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Invalid email or password"));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(APPLICATION_JSON)
+                        .content(loginBody))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(
+                        "Your account has been deactivated by the administrator. Please contact your college administrator for assistance."))
+                .andExpect(jsonPath("$.token").doesNotExist());
+
+        mockMvc.perform(get("/api/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(studentToken)))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(patch("/api/admin/dashboard/users/{id}/status", student.getId())
+                        .header(HttpHeaders.AUTHORIZATION, bearer(adminToken))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"active\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.active").value(true));
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(APPLICATION_JSON)
+                        .content(loginBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty());
+
+        mockMvc.perform(get("/api/profile")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(studentToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(student.getEmail()));
+
+        User reactivated = userRepository.findById(student.getId()).orElseThrow();
+        assertTrue(reactivated.getActive());
+        assertEquals(passwordHash, reactivated.getPassword());
+        assertEquals("STUDENT User", reactivated.getName());
+        assertEquals(complaint.getId(),
+                complaintRepository.findById(complaint.getId()).orElseThrow().getId());
+        assertEquals(1, assignmentRepository.findByComplaint_Id(complaint.getId()).size());
+        assertEquals("Repair completed", complaintHistoryRepository
+                .findByComplaint_IdOrderByChangedAtAsc(complaint.getId()).get(0).getRemarks());
+        assertEquals("Resolved", feedbackRepository
+                .findByComplaint_Id(complaint.getId()).orElseThrow().getComment());
     }
 
     @Test

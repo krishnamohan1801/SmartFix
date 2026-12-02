@@ -20,6 +20,7 @@ import com.smartfix.dto.CreateComplaintRequest;
 import com.smartfix.dto.UpdateComplaintPriorityRequest;
 import com.smartfix.dto.PublicComplaintResponse;
 import com.smartfix.dto.SimilarComplaintRequest;
+import com.smartfix.dto.ComplaintResponse;
 
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.security.core.Authentication;
@@ -64,13 +65,16 @@ public class ComplaintController
         return complaintService.findSimilarComplaints(request);
     }
     @GetMapping
-    public List<Complaint> getAllComplaints(
+    public List<ComplaintResponse> getAllComplaints(
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String priority,
-            @RequestParam(required = false) Integer departmentId) 
+            @RequestParam(required = false) Integer departmentId,
+            Authentication authentication)
     {
-
-        return complaintService.filterComplaints( status, priority, departmentId );
+        boolean admin = isAdmin(authentication);
+        return complaintService.filterComplaints(status, priority, departmentId).stream()
+                .map(complaint -> new ComplaintResponse(complaint, admin))
+                .toList();
     }
     
     @PostMapping
@@ -89,24 +93,39 @@ public class ComplaintController
     }
     
     @GetMapping("/{id}")
-    public Complaint getComplaintById(
+    public Object getComplaintById(
             @PathVariable Integer id,
             Authentication authentication) {
 
         String email = authentication.getName();
 
-        return complaintService.getComplaintById(id, email);
+        Complaint complaint = complaintService.getComplaintById(id, email);
+        boolean admin = isAdmin(authentication);
+        if (admin || isStaff(authentication)) {
+            return new ComplaintResponse(complaint, admin);
+        }
+        return complaint;
     }
     
     @PatchMapping("/{id}/priority")
-    public Complaint updateComplaintPriority(
+    public ComplaintResponse updateComplaintPriority(
             @PathVariable Integer id,
-            @Valid @RequestBody UpdateComplaintPriorityRequest request) 
+            @Valid @RequestBody UpdateComplaintPriorityRequest request)
     {
 
-        return complaintService.updateComplaintPriority(
+        return new ComplaintResponse(complaintService.updateComplaintPriority(
                 id,
                 request.getPriority()
-        );
+        ), true);
+    }
+
+    private boolean isAdmin(Authentication authentication) {
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+    }
+
+    private boolean isStaff(Authentication authentication) {
+        return authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_STAFF".equals(authority.getAuthority()));
     }
 }

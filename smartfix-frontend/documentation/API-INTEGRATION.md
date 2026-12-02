@@ -65,7 +65,7 @@ Authentication is stateless. The backend verifies the JWT signature and expiry, 
 }
 ```
 
-- Errors: `400` for invalid credentials or inactive account.
+- Errors: `400` for invalid credentials (`Invalid email or password`); correct credentials for a deactivated account return `Your account has been deactivated by the administrator. Please contact your college administrator for assistance.` No token is returned in either failure case.
 
 ## Departments
 
@@ -99,6 +99,7 @@ Authentication is stateless. The backend verifies the JWT signature and expiry, 
   - `departmentId` optional
 - Example: `GET /api/complaints?status=SUBMITTED&priority=HIGH&departmentId=1`
 - Success: `200` array of complaints.
+- For an administrator, filer names and emails for student complaints are returned as `XXXXXXXXX` and `XXXXXXXX`. The response contains no nested original student identity.
 - Errors: `401`, `403`.
 
 ### Create complaint
@@ -138,6 +139,7 @@ Teacher registration does not grant complaint creation permission because this e
   - Assigned staff
   - Admin
 - Success: `200` with a `Complaint`.
+- For an administrator, the complainant's student name and email are masked as `XXXXXXXXX` and `XXXXXXXX`. Assigned staff receive the actual student name and email in a limited identity summary; the complaint owner retains the existing detail response.
 - Errors: `401`, `403`, `404`.
 
 ### Update complaint priority
@@ -156,6 +158,7 @@ Teacher registration does not grant complaint creation permission because this e
 Allowed values: `LOW`, `MEDIUM`, `HIGH`.
 
 - Success: `200` with a `Complaint`.
+- For an administrator, the complaint response masks a student filer's name and email.
 - Errors: `400`, `401`, `403`, `404`.
 
 ## Complaint status and history
@@ -226,6 +229,7 @@ Staff must be active and assigned to the complaint.
   - Admin
 - Success: `200` array of `ComplaintHistory` objects.
 - `ComplaintHistory` fields: `id`, `complaint`, `oldStatus`, `newStatus`, `changedBy`, `remarks`, `changedAt`.
+- Admin and assigned-staff history responses expose only a complaint ID and a shallow actor summary. Student actor names and emails are masked for admins and remain visible to assigned staff; no nested complainant object is returned.
 - Errors: `401`, `403`, `404`.
 
 ## Assignments
@@ -235,7 +239,7 @@ Staff must be active and assigned to the complaint.
 - Endpoint: `GET /api/assignments/assigned-to-me`
 - Authentication: Yes
 - Role: `STAFF`
-- Success: `200` array of assigned `Complaint` objects.
+- Success: `200` array of complaint response DTOs with the actual filer name/email and a limited identity summary.
 - Errors: `401`, `403`, `404`.
 
 ### Assign complaint
@@ -259,7 +263,7 @@ Requirements:
 - Staff exists, has `STAFF` role, is active, and belongs to the complaint department.
 - Assigning user must be an active admin.
 
-- Success: `201` with an `Assignment`.
+- Success: `201` with an assignment response containing assignment/complaint/staff IDs and display fields; it does not contain a nested complaint or filer identity.
 - Errors: `400`, `401`, `403`, `404`, `409`.
 
 ## Feedback
@@ -294,7 +298,7 @@ Validation:
 - Endpoint: `GET /api/complaints/{id}/feedback`
 - Authentication: Yes
 - Allowed: complaint owner, assigned staff, or admin.
-- Success: `200` with a `Feedback`.
+- Success: `200` with feedback fields. Administrator and assigned-staff responses do not contain nested user or complaint entities.
 - Errors: `401`, `403`, `404`.
 
 ## Admin dashboard
@@ -314,6 +318,8 @@ All endpoints require `ADMIN`.
 | `/api/admin/dashboard/assignments` | GET | `200` assignment response array |
 | `/api/admin/dashboard/users/{id}/status` | PATCH | `200` updated user |
 
+Student `name` and `email` fields are masked in both administrator user responses; staff and admin identity fields remain visible. `/api/profile` continues returning the authenticated user's actual profile.
+
 Update user status request:
 
 ```json
@@ -324,7 +330,7 @@ Update user status request:
 
 ## Complaint JSON shape
 
-`Complaint` may include:
+Student-owned complaint responses may include:
 
 ```json
 {
@@ -354,6 +360,8 @@ Update user status request:
   "resolvedAt": null
 }
 ```
+
+Admin complaint endpoints use a narrower response DTO with student filer identity masked. Assigned-staff endpoints use a limited identity summary that retains the student's actual name and email.
 
 ## Error format
 

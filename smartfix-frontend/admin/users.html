@@ -51,8 +51,8 @@
                 ${users.map(user => `
                   <tr>
                     <td>${user.id}</td>
-                    <td>${SmartFixCommon.escapeHtml(user.name)}</td>
-                    <td>${SmartFixCommon.escapeHtml(user.email)}</td>
+                    <td>${String(user.role).toUpperCase() === "STUDENT" ? "XXXXXXXXX" : SmartFixCommon.escapeHtml(user.name)}</td>
+                    <td>${String(user.role).toUpperCase() === "STUDENT" ? "XXXXXXXX" : SmartFixCommon.escapeHtml(user.email)}</td>
                     <td>${SmartFixCommon.escapeHtml(user.role)}</td>
                     <td>${SmartFixCommon.escapeHtml(user.department?.name || "-")}</td>
                     <td>${user.active ? '<span class="badge text-bg-success">Active</span>' : '<span class="badge text-bg-secondary">Inactive</span>'}</td>

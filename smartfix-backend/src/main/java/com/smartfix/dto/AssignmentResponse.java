@@ -2,6 +2,8 @@ package com.smartfix.dto;
 
 import java.time.LocalDateTime;
 
+import com.smartfix.entity.Assignment;
+
 public class AssignmentResponse 
 {
 
@@ -40,6 +42,19 @@ public class AssignmentResponse
         this.staffName = staffName;
         this.assignedByName = assignedByName;
         this.assignedAt = assignedAt;
+    }
+
+    public static AssignmentResponse from(Assignment assignment) {
+        return new AssignmentResponse(
+                assignment.getId(),
+                assignment.getComplaint().getId(),
+                assignment.getComplaint().getTitle(),
+                assignment.getComplaint().getStatus(),
+                assignment.getComplaint().getPriority(),
+                assignment.getStaff().getId(),
+                assignment.getStaff().getName(),
+                assignment.getAssignedBy().getName(),
+                assignment.getAssignedAt());
     }
 
 	public Integer getAssignmentId() {

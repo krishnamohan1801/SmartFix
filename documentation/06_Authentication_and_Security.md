@@ -16,7 +16,8 @@ sequenceDiagram
   participant P as Protected endpoint
   B->>A: POST /api/auth/login
   A->>U: verify email and BCrypt password
-  U->>J: create token
+  U->>U: check active status after valid credentials
+  U->>J: create token only for active account
   J-->>B: token + user profile
   B->>F: protected request with Bearer token
   F->>J: parse and validate token
@@ -27,6 +28,8 @@ sequenceDiagram
 
 The browser stores the token under `smartfix_jwt` and profile data under `smartfix_user`. [api.js](../smartfix-frontend/js/api.js) adds the bearer header unless a request is explicitly public.
 
+Login checks the password before account status. Invalid credentials return the generic `Invalid email or password` response. Correct credentials for a deactivated account return HTTP 400 with `Your account has been deactivated by the administrator. Please contact your college administrator for assistance.` and no JWT. On each protected request, the JWT filter reloads that user's current account status; deactivation blocks the next request without invalidating other users' tokens.
+
 ## Spring Security
 
 [SecurityConfig.java](../smartfix-backend-backup-17-11-2026/src/main/java/com/smartfix/config/SecurityConfig.java) configures stateless security, disables CSRF for this API style, configures CORS, permits `/api/auth/**` and `/error`, restricts `/api/admin/**` to `ADMIN`, and installs `JwtAuthenticationFilter`.
@@ -36,7 +39,7 @@ The filter also checks that the account is active, rejects tokens invalidated by
 ## Password and account rules
 
 - Public registration ignores a requested role and creates `STUDENT`.
-- Login rejects missing/inactive accounts and bad passwords.
+- Login rejects missing accounts and bad passwords with the same generic response; it reports deactivation only after valid credentials.
 - Profile password changes require the current password, matching confirmation, and a different new password.
 - Admins can create staff/admin accounts and activate/deactivate accounts.
 - Forgot-password returns a generic response for unknown or inactive accounts.

@@ -20,6 +20,7 @@ import jakarta.validation.Valid;
 import com.smartfix.service.AssignmentService;
 import com.smartfix.dto.CreateAdminRequest;
 import com.smartfix.dto.ProfileResponse;
+import com.smartfix.dto.AdminUserResponse;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.http.HttpStatus;
@@ -96,9 +97,9 @@ public class AdminController
     }
     
     @GetMapping("/users")
-    public List<User> getAllUsers()
+    public List<AdminUserResponse> getAllUsers()
     {
-        return userService.getAllUsers();
+        return userService.getAllUsersForAdmin();
     }
     
     @GetMapping("/assignments")
@@ -107,11 +108,11 @@ public class AdminController
     }
     
     @PatchMapping("/users/{id}/status")
-    public User updateUserStatus(
+    public AdminUserResponse updateUserStatus(
             @PathVariable Integer id,
             @Valid @RequestBody UpdateUserStatusRequest request) {
 
-        return userService.updateUserStatus(
+        return userService.updateUserStatusForAdmin(
                 id,
                 request.getActive()
         );

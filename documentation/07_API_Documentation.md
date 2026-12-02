@@ -36,6 +36,8 @@ Example login body: `{"email":"student@example.com","password":"ExamplePassword1
 | PATCH | `/api/complaints/{id}/close` | Admin |
 | PATCH | `/api/complaints/{id}/reopen` | Admin |
 
+Admin complaint responses use response DTOs rather than serializing complaint relationships directly. When the filer or history actor is a student, the admin receives `name: "XXXXXXXXX"` and `email: "XXXXXXXX"`; the user ID and role remain available for complaint management. Assigned staff receive the actual student name and email with only the user ID and role as other identity fields. History, feedback, and assignment responses do not include nested complainant `User` entities.
+
 Create complaint body uses `CreateComplaintRequest`: title, description, location, and department ID, with optional priority as allowed by validation. Staff status body uses `{"status":"IN_PROGRESS","remarks":"Work started"}`.
 
 ## Assignments and administration
@@ -58,4 +60,6 @@ Create complaint body uses `CreateComplaintRequest`: title, description, locatio
 | POST | `/api/admin/admins` | Admin |
 
 The authoritative method names, status codes, and response fields are in the corresponding controller and DTO files. This avoids inventing fields when DTOs evolve. Invalid input commonly produces 400, unauthenticated requests 401, and forbidden requests 403.
+
+`GET /api/admin/dashboard/users` and its status-update endpoint return admin-specific user DTOs. Student names and emails are masked in both responses; staff and admin names and emails remain visible. `/api/profile` continues returning the authenticated user's actual profile.
 

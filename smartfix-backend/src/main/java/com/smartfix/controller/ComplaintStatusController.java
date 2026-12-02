@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.*;
 
 import com.smartfix.dto.UpdateComplaintStatusRequest;
 import com.smartfix.entity.Complaint;
+import com.smartfix.dto.ComplaintResponse;
 import com.smartfix.service.ComplaintStatusService;
 
 import jakarta.validation.Valid;
@@ -24,7 +25,7 @@ public class ComplaintStatusController
     }
 
     @PatchMapping("/{id}/status")
-    public Complaint updateComplaintStatus(
+    public ComplaintResponse updateComplaintStatus(
             @PathVariable Integer id,
             @Valid @RequestBody UpdateComplaintStatusRequest request,
             Authentication authentication) 
@@ -32,30 +33,30 @@ public class ComplaintStatusController
 
         String email = authentication.getName();
 
-        return complaintStatusService.updateStatus(
+        return new ComplaintResponse(complaintStatusService.updateStatus(
                 id,
                 request,
                 email
-        );
+        ), false);
     }
     
     @PatchMapping("/{id}/close")
-    public Complaint closeComplaint(
+    public ComplaintResponse closeComplaint(
             @PathVariable Integer id,
             Authentication authentication) {
 
         String email = authentication.getName();
 
-        return complaintStatusService.closeComplaint(id, email);
+        return new ComplaintResponse(complaintStatusService.closeComplaint(id, email), true);
     }
     
     @PatchMapping("/{id}/reopen")
-    public Complaint reopenComplaint(
+    public ComplaintResponse reopenComplaint(
             @PathVariable Integer id,
             Authentication authentication) {
 
         String email = authentication.getName();
 
-        return complaintStatusService.reopenComplaint(id, email);
+        return new ComplaintResponse(complaintStatusService.reopenComplaint(id, email), true);
     }
 }

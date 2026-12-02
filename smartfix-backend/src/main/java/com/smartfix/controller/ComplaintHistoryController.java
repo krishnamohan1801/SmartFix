@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.security.core.Authentication;
 
 import com.smartfix.entity.ComplaintHistory;
+import com.smartfix.dto.ComplaintHistoryResponse;
 import com.smartfix.service.ComplaintHistoryService;
 
 @RestController
@@ -22,12 +23,21 @@ public class ComplaintHistoryController {
     }
 
     @GetMapping("/{id}/history")
-    public List<ComplaintHistory> getComplaintHistory(
+    public Object getComplaintHistory(
             @PathVariable Integer id,
             Authentication authentication) {
-        return complaintHistoryService.getComplaintHistory(
+        boolean admin = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        boolean staff = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_STAFF".equals(authority.getAuthority()));
+        List<ComplaintHistory> history = complaintHistoryService.getComplaintHistory(
                 id,
-                authentication.getName()
-        );
+                authentication.getName());
+        if (!admin && !staff) {
+            return history;
+        }
+        return history.stream()
+                .map(item -> new ComplaintHistoryResponse(item, admin))
+                .toList();
     }
 }

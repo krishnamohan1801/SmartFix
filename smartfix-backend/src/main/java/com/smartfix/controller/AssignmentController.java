@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 
 import com.smartfix.dto.AssignComplaintRequest;
+import com.smartfix.dto.AssignmentResponse;
+import com.smartfix.dto.ComplaintResponse;
 import com.smartfix.entity.Assignment;
 import com.smartfix.service.AssignmentService;
 import java.util.List;
@@ -28,12 +30,14 @@ public class AssignmentController
     }
     
     @GetMapping("/assigned-to-me")
-    public List<Complaint> getMyAssignedComplaints(
+    public List<ComplaintResponse> getMyAssignedComplaints(
             Authentication authentication) {
 
         String email = authentication.getName();
 
-        return assignmentService.getAssignedComplaintsByEmail(email);
+        return assignmentService.getAssignedComplaintsByEmail(email).stream()
+                .map(complaint -> new ComplaintResponse(complaint, false))
+                .toList();
     }
 
     @GetMapping("/status-counts")
@@ -42,7 +46,7 @@ public class AssignmentController
     }
 
     @PostMapping
-    public ResponseEntity<Assignment> assignComplaint(
+    public ResponseEntity<AssignmentResponse> assignComplaint(
             @Valid @RequestBody AssignComplaintRequest request,
             Authentication authentication) {
 
@@ -53,6 +57,6 @@ public class AssignmentController
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(assignment);
+                .body(AssignmentResponse.from(assignment));
     }
 }

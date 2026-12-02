@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.smartfix.dto.UpdateEmailRequest;
 import com.smartfix.dto.ChangePasswordRequest;
 import com.smartfix.dto.ProfileResponse;
+import com.smartfix.dto.AdminUserResponse;
 import com.smartfix.dto.CreateAdminRequest;
 import java.util.Locale;
 
@@ -47,6 +48,12 @@ public class UserService {
     public List<User> getAllUsers() {
         return userRepository.findAll();
     }
+
+    public List<AdminUserResponse> getAllUsersForAdmin() {
+        return userRepository.findAll().stream()
+                .map(AdminUserResponse::new)
+                .toList();
+    }
     
     public User loginUser(LoginRequest request) {
 
@@ -55,19 +62,18 @@ public class UserService {
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Invalid email or password"));
 
-        // Check whether account is active
-        if (!user.getActive()) {
-            throw new IllegalArgumentException(
-                    "Your account is inactive");
-        }
-
-        // Verify entered password against BCrypt hash
+        // Verify credentials before revealing whether the account is inactive.
         if (!passwordEncoder.matches(
                 request.getPassword(),
                 user.getPassword())) {
 
             throw new IllegalArgumentException(
                     "Invalid email or password");
+        }
+
+        if (!Boolean.TRUE.equals(user.getActive())) {
+            throw new IllegalArgumentException(
+                    "Your account has been deactivated by the administrator. Please contact your college administrator for assistance.");
         }
 
         return user;
@@ -83,6 +89,10 @@ public class UserService {
         user.setActive(active);
 
         return userRepository.save(user);
+    }
+
+    public AdminUserResponse updateUserStatusForAdmin(Integer userId, Boolean active) {
+        return new AdminUserResponse(updateUserStatus(userId, active));
     }
 
     public User registerUser(RegisterUserRequest request) {
